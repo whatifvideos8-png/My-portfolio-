@@ -1,0 +1,2400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Rabin — Video editor focused on smooth transitions, clean pacing, and layered sound design." />
+  <title>RABIN — Video Editor &amp; Cut Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       1. DAYLIGHT EDITORIAL DESIGN TOKENS & RESET
+       ===================================================================== */
+    :root {
+      --bg-paper: #f7f6f2;
+      --bg-surface: #efece4;
+      --bg-card: #ffffff;
+      --bg-elevated: #e7e2d8;
+      --border-subtle: rgba(17, 18, 20, 0.09);
+      --border-strong: rgba(17, 18, 20, 0.18);
+
+      --ink-primary: #111214;
+      --ink-muted: #4c525d;
+      --ink-soft: #6b7280;
+
+      --accent-green: #16a34a;
+      --accent-green-hover: #15803d;
+      --accent-green-ink: #ffffff;
+      --accent-lime-tint: #ecfccb;
+      --accent-lime-border: rgba(22, 163, 74, 0.24);
+
+      --accent-blue: #2563eb;
+      --accent-blue-tint: rgba(37, 99, 235, 0.1);
+      --accent-amber: #d97706;
+      --accent-amber-tint: rgba(217, 119, 6, 0.12);
+
+      --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+      /* Slow, unhurried cubic-bezier settling curves (1.1s - 1.35s) */
+      --ease-silky: cubic-bezier(0.19, 1, 0.22, 1);
+      --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+
+      --radius-sm: 12px;
+      --radius-md: 18px;
+      --radius-lg: 26px;
+      --radius-pill: 999px;
+      --container-max: 1160px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: var(--font-body);
+      line-height: 1.62;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Soft daylight paper aura and subtle rule grid */
+    .paper-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 75% 42% at 50% -4%, rgba(22, 163, 74, 0.08), transparent 72%),
+        radial-gradient(ellipse 55% 36% at 88% 18%, rgba(37, 99, 235, 0.05), transparent 70%),
+        linear-gradient(to right, rgba(17, 18, 20, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 18, 20, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 76px 76px, 76px 76px;
+      mask-image: radial-gradient(ellipse 94% 84% at 50% 24%, #000 38%, transparent 100%);
+      will-change: transform;
+    }
+
+    img, video, canvas, svg {
+      display: block;
+      max-width: 100%;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-green);
+      outline-offset: 3px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding-left: clamp(18px, 4vw, 36px);
+      padding-right: clamp(18px, 4vw, 36px);
+      position: relative;
+      z-index: 2;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* =====================================================================
+       2. UNHURRIED MOTION SYSTEM (1.1s - 1.35s)
+       ===================================================================== */
+    .scroll-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      z-index: 120;
+      background: rgba(17, 18, 20, 0.06);
+      pointer-events: none;
+    }
+
+    .scroll-bar {
+      height: 100%;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, var(--accent-green), #4ade80);
+      will-change: transform;
+    }
+
+    @keyframes heroUnhurriedGlide {
+      0% {
+        opacity: 0;
+        transform: translateY(22px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes blockUnhurriedGlide {
+      0% {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes cutCardUnhurriedGlide {
+      0% {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes modalUnhurriedGlide {
+      0% {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero-glide {
+      opacity: 0;
+      transform: translateY(22px);
+      will-change: transform, opacity;
+      animation: heroUnhurriedGlide 1.32s var(--ease-silky) var(--hero-delay, 0ms) forwards;
+    }
+
+    [data-glide-reveal] {
+      opacity: 0;
+      transform: translateY(20px);
+      will-change: transform, opacity;
+    }
+
+    [data-glide-reveal].is-shown {
+      animation: blockUnhurriedGlide 1.24s var(--ease-glide) var(--glide-delay, 0ms) forwards;
+    }
+
+    .cut-card-enter {
+      opacity: 0;
+      transform: translateY(18px);
+      will-change: transform, opacity;
+      animation: cutCardUnhurriedGlide 1.16s var(--ease-silky) var(--card-delay, 0ms) forwards;
+    }
+
+    .modal-glide {
+      opacity: 0;
+      transform: translateY(16px);
+      will-change: transform, opacity;
+      animation: modalUnhurriedGlide 1.12s var(--ease-silky) forwards;
+    }
+
+    .hero-parallax-target {
+      will-change: transform;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .scroll-bar,
+      .paper-backdrop,
+      .hero-glide,
+      [data-glide-reveal],
+      [data-glide-reveal].is-shown,
+      .cut-card-enter,
+      .modal-glide,
+      .hero-parallax-target {
+        opacity: 1 !important;
+        transform: none !important;
+        animation: none !important;
+      }
+    }
+
+    /* =====================================================================
+       3. TOP NAVIGATION BAR
+       ===================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      background-color: rgba(247, 246, 242, 0.88);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 70px;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+
+    .brand-badge {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 0 4px var(--accent-lime-tint);
+    }
+
+    .top-nav {
+      display: none;
+      align-items: center;
+      gap: 26px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .top-nav a {
+      padding: 6px 0;
+      transition: color 0.45s var(--ease-glide);
+    }
+
+    .top-nav a:hover {
+      color: var(--ink-primary);
+    }
+
+    @media (min-width: 820px) {
+      .top-nav {
+        display: flex;
+      }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* =====================================================================
+       4. BUTTONS, BADGES & INPUTS
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 42px;
+      padding: 0 20px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition:
+        transform 0.55s var(--ease-silky),
+        background-color 0.4s var(--ease-glide),
+        border-color 0.4s var(--ease-glide),
+        color 0.4s var(--ease-glide),
+        box-shadow 0.55s var(--ease-silky);
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-green);
+      color: var(--accent-green-ink);
+      border-color: var(--accent-green);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-green-hover);
+      border-color: var(--accent-green-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(22, 163, 74, 0.22);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-card);
+      color: var(--ink-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-surface);
+      border-color: rgba(17, 18, 20, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 14px;
+      font-size: 12px;
+    }
+
+    .filter-pill {
+      min-height: 36px;
+      padding: 0 15px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition:
+        background-color 0.4s var(--ease-glide),
+        border-color 0.4s var(--ease-glide),
+        color 0.4s var(--ease-glide);
+    }
+
+    .filter-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--ink-primary);
+    }
+
+    .filter-pill.is-active {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+      color: var(--accent-green-ink);
+    }
+
+    .input-field,
+    .select-field,
+    .textarea-field {
+      width: 100%;
+      background: var(--bg-paper);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--ink-primary);
+      font-size: 14px;
+      transition: border-color 0.4s var(--ease-glide), background-color 0.4s var(--ease-glide);
+    }
+
+    .input-field,
+    .select-field {
+      min-height: 42px;
+      padding: 0 13px;
+    }
+
+    .textarea-field {
+      min-height: 88px;
+      padding: 11px 13px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .input-field:focus,
+    .select-field:focus,
+    .textarea-field:focus {
+      outline: none;
+      background: var(--bg-card);
+      border-color: var(--accent-green);
+    }
+
+    /* =====================================================================
+       5. HERO & FEATURED SHOWREEL STAGE
+       ===================================================================== */
+    .hero-band {
+      padding-top: clamp(46px, 7vw, 88px);
+      padding-bottom: clamp(54px, 7.5vw, 96px);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: clamp(28px, 4vw, 48px);
+      align-items: center;
+    }
+
+    @media (min-width: 940px) {
+      .hero-grid {
+        grid-template-columns: 1.02fr 0.98fr;
+      }
+    }
+
+    .hero-copy-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 18px;
+    }
+
+    .launch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-lime-tint);
+      border: 1px solid var(--accent-lime-border);
+      color: #14532d;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(40px, 6vw, 72px);
+      font-weight: 800;
+      line-height: 1.02;
+      letter-spacing: -0.025em;
+    }
+
+    .hero-title em {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      color: var(--accent-green);
+      font-size: 1.08em;
+    }
+
+    .hero-lead {
+      margin: 0;
+      max-width: 540px;
+      font-size: clamp(15px, 1.45vw, 17px);
+      color: var(--ink-muted);
+      line-height: 1.65;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    /* Featured Showreel Card */
+    .reel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: 0 18px 44px rgba(17, 18, 20, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .reel-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .reel-frame video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .reel-placeholder {
+      position: absolute;
+      inset: 0;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      background: linear-gradient(160deg, #f3f1ea 0%, #e9e4d8 100%);
+    }
+
+    .reel-placeholder-tag {
+      display: inline-flex;
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-lime-tint);
+      color: #14532d;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .reel-placeholder-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--ink-primary);
+    }
+
+    .reel-placeholder-desc {
+      margin: 0;
+      max-width: 380px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    .reel-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .reel-caption {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .reel-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* =====================================================================
+       6. CRAFT SECTION & THREE OVERVIEW CARDS
+       ===================================================================== */
+    .craft-band {
+      padding: clamp(56px, 7.5vw, 96px) 0;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .section-head {
+      max-width: 680px;
+      margin-bottom: clamp(28px, 4vw, 42px);
+    }
+
+    .section-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-green);
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(30px, 4.4vw, 48px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+
+    .section-subtitle {
+      margin: 10px 0 0;
+      font-size: 15px;
+      color: var(--ink-muted);
+      line-height: 1.62;
+    }
+
+    /* Two-part editorial craft split */
+    .craft-two-part {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    @media (min-width: 820px) {
+      .craft-two-part {
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+      }
+    }
+
+    .craft-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: clamp(22px, 3vw, 30px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.6s var(--ease-silky), border-color 0.4s var(--ease-glide);
+    }
+
+    .craft-panel:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+
+    .craft-panel-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .craft-point-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    .craft-point-list strong {
+      color: var(--ink-primary);
+      font-weight: 700;
+    }
+
+    /* Three launch-style overview cards */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 780px) {
+      .overview-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+    }
+
+    .overview-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.6s var(--ease-silky), background-color 0.4s var(--ease-glide);
+    }
+
+    .overview-card:hover {
+      transform: translateY(-2px);
+      background: var(--bg-card);
+    }
+
+    .tone-pill {
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .tone-green {
+      background: var(--accent-lime-tint);
+      color: #14532d;
+    }
+
+    .tone-blue {
+      background: var(--accent-blue-tint);
+      color: #1d4ed8;
+    }
+
+    .tone-amber {
+      background: var(--accent-amber-tint);
+      color: #b45309;
+    }
+
+    .overview-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .overview-copy {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-muted);
+      line-height: 1.58;
+    }
+
+    /* =====================================================================
+       7. DYNAMIC CUTS ARCHIVE ("VIDEO 1", "VIDEO 2", ...)
+       ===================================================================== */
+    .cuts-band {
+      padding: clamp(56px, 7.5vw, 96px) 0;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .cuts-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .cuts-toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    /* Clean starter bar when no matching videos exist (no fake cards or blank frames) */
+    .empty-start-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .empty-start-copy {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-muted);
+    }
+
+    .empty-start-copy strong {
+      color: var(--ink-primary);
+    }
+
+    .cuts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 680px) {
+      .cuts-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1040px) {
+      .cuts-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .cut-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 24px rgba(17, 18, 20, 0.04);
+      transition: transform 0.6s var(--ease-silky), border-color 0.4s var(--ease-glide);
+    }
+
+    .cut-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-strong);
+    }
+
+    .cut-video-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .cut-video-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .cut-error-banner {
+      position: absolute;
+      inset: 0;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--bg-surface);
+      color: var(--ink-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .cut-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1;
+    }
+
+    .cut-tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cut-seq-pill {
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-lime-tint);
+      border: 1px solid var(--accent-lime-border);
+      color: #14532d;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .cut-meta-pill {
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .cut-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--ink-primary);
+      line-height: 1.32;
+    }
+
+    .cut-note {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      line-height: 1.55;
+    }
+
+    .cut-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    /* =====================================================================
+       8. PROJECT ENQUIRY & COMPACT FOOTER
+       ===================================================================== */
+    .enquiry-band {
+      padding: clamp(56px, 7.5vw, 96px) 0;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .enquiry-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+
+    @media (min-width: 860px) {
+      .enquiry-grid {
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 28px;
+      }
+    }
+
+    .enquiry-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: clamp(22px, 3vw, 32px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .email-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .email-label {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .enquiry-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 520px) {
+      .two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .growth-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--ink-muted);
+      line-height: 1.58;
+    }
+
+    .growth-list strong {
+      color: var(--ink-primary);
+    }
+
+    .social-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 24px 0;
+      background: var(--bg-surface);
+      color: var(--ink-muted);
+      font-size: 13px;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* =====================================================================
+       9. MODALS & TOAST BANNER
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 160;
+      background: rgba(17, 18, 20, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(14px, 3vw, 28px);
+    }
+
+    .modal-card {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: clamp(20px, 3vw, 28px);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 64px rgba(17, 18, 20, 0.22);
+    }
+
+    .modal-card--narrow {
+      max-width: 560px;
+    }
+
+    .modal-card--wide {
+      max-width: 920px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      margin: 4px 0 0;
+      font-size: clamp(22px, 3.2vw, 30px);
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .lightbox-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 62vh;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .lightbox-stage video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #111214;
+    }
+
+    .toast-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 230;
+      max-width: min(92vw, 520px);
+      padding: 11px 18px;
+      border-radius: var(--radius-pill);
+      background: var(--ink-primary);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 14px 30px rgba(17, 18, 20, 0.24);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Subtle daylight paper aura -->
+  <div id="paperBackdrop" class="paper-backdrop" aria-hidden="true"></div>
+
+  <!-- Calm scroll progress line -->
+  <div class="scroll-track" aria-hidden="true">
+    <div id="scrollBar" class="scroll-bar"></div>
+  </div>
+
+  <!-- 1. Top Navigation Bar -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand-mark">
+        <span class="brand-badge" aria-hidden="true"></span>
+        <span>RABIN</span>
+      </a>
+
+      <nav class="top-nav" aria-label="Primary navigation">
+        <a href="#craft">Craft</a>
+        <a href="#cuts">Cuts</a>
+        <a href="#enquiry">Enquiry</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="headerAddBtn" type="button" class="btn btn-primary btn-sm">+ Add Video</button>
+        <button id="headerExportBtn" type="button" class="btn btn-secondary btn-sm">Export Cuts JSON</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 2. Launch-Inspired Editorial Hero & Featured Showreel Stage -->
+    <section class="hero-band">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-copy-col hero-parallax-target" id="heroParallax">
+            <span class="launch-kicker hero-glide" style="--hero-delay: 80ms;">
+              Rabin · Video Editing Showcase
+            </span>
+
+            <h1 class="hero-title hero-glide" style="--hero-delay: 220ms;">
+              Edits that move with <em>natural flow</em> and clear sound.
+            </h1>
+
+            <p class="hero-lead hero-glide" style="--hero-delay: 360ms;">
+              I cut short and long videos shaped around smooth transitions, balanced pacing, and clean sound design so every scene feels steady, intentional, and easy to watch.
+            </p>
+
+            <div class="hero-actions hero-glide" style="--hero-delay: 500ms;">
+              <button id="heroAddVideoBtn" type="button" class="btn btn-primary">+ Add Video</button>
+              <a href="#cuts" class="btn btn-secondary">Browse Cuts</a>
+            </div>
+          </div>
+
+          <div class="reel-card hero-glide" style="--hero-delay: 420ms;">
+            <div class="reel-frame">
+              <video id="featuredReelVideo" controls playsinline preload="metadata" class="is-hidden"></video>
+              <div id="featuredReelFallback" class="reel-placeholder">
+                <span class="reel-placeholder-tag">Featured Showreel Slot</span>
+                <h2 id="featuredReelTitle" class="reel-placeholder-title">Load Your Main Showreel</h2>
+                <p id="featuredReelDesc" class="reel-placeholder-desc">
+                  Pick a local video file or paste a video link to preview your main reel right here with safe playback handling.
+                </p>
+              </div>
+            </div>
+
+            <div class="reel-meta-row">
+              <p id="featuredReelCaption" class="reel-caption">No showreel loaded yet</p>
+              <div class="reel-controls">
+                <button id="loadShowreelBtn" type="button" class="btn btn-secondary btn-sm">Load Reel</button>
+                <button id="openShowreelLightboxBtn" type="button" class="btn btn-secondary btn-sm is-hidden">Lightbox</button>
+                <input id="featuredReelFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="is-hidden" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Craft Section (Two-Part Craft + Three Overview Cards) -->
+    <section id="craft" class="craft-band">
+      <div class="container">
+        <div class="section-head" data-glide-reveal>
+          <div class="section-kicker">Editorial Craft</div>
+          <h2 class="section-title">How each cut comes together</h2>
+          <p class="section-subtitle">
+            Every edit focuses on how the viewer experiences the frame—unforced movement between shots, steady story timing, and clear sound that supports the picture.
+          </p>
+        </div>
+
+        <div class="craft-two-part">
+          <article class="craft-panel" data-glide-reveal style="--glide-delay: 120ms;">
+            <h3 class="craft-panel-title">Picture Flow &amp; Timing</h3>
+            <ul class="craft-point-list">
+              <li>
+                <strong>Smooth Transitions:</strong> Connecting moments through matching action, camera motion, and clean dissolves so scenes blend naturally without sudden jolts.
+              </li>
+              <li>
+                <strong>Clean Pacing:</strong> Holding quiet beats when a moment needs room to breathe and tightening cuts where energy builds so the edit never drags or rushes.
+              </li>
+            </ul>
+          </article>
+
+          <article class="craft-panel" data-glide-reveal style="--glide-delay: 260ms;">
+            <h3 class="craft-panel-title">Sound &amp; Story Clarity</h3>
+            <ul class="craft-point-list">
+              <li>
+                <strong>Layered Sound Design:</strong> Balancing dialogue, natural ambience, and subtle sound effects so every movement and cut registers cleanly.
+              </li>
+              <li>
+                <strong>Honest Structure:</strong> Keeping only what moves the idea or story forward, making short clips punchy and long edits easy to stay with.
+              </li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="overview-grid">
+          <article class="overview-card" data-glide-reveal style="--glide-delay: 100ms;">
+            <span class="tone-pill tone-green">Short Edits</span>
+            <h3 class="overview-title">Focused &amp; Smooth</h3>
+            <p class="overview-copy">
+              Crisp short-form cuts that hook attention early, keep smooth transitions between angles, and land cleanly without clutter.
+            </p>
+          </article>
+
+          <article class="overview-card" data-glide-reveal style="--glide-delay: 220ms;">
+            <span class="tone-pill tone-blue">Long Edits</span>
+            <h3 class="overview-title">Steady Narrative Arc</h3>
+            <p class="overview-copy">
+              Longer edits shaped with thoughtful pacing shifts, clear chapters, and balanced audio so viewers stay engaged all the way through.
+            </p>
+          </article>
+
+          <article class="overview-card" data-glide-reveal style="--glide-delay: 340ms;">
+            <span class="tone-pill tone-amber">Live Growth</span>
+            <h3 class="overview-title">Built to Keep Adding</h3>
+            <p class="overview-copy">
+              Start with zero empty slots and append Video 1, Video 2, Video 3, and beyond over time with browser save and JSON export/import.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Dynamic Cuts Archive ("Video 1", "Video 2", ...) -->
+    <section id="cuts" class="cuts-band">
+      <div class="container">
+        <div class="cuts-top-bar" data-glide-reveal>
+          <div>
+            <div class="section-kicker">Cuts Archive</div>
+            <h2 class="section-title">Uploaded Cuts <span id="cutsCountBadge">(0)</span></h2>
+          </div>
+
+          <div class="cuts-toolbar-actions">
+            <button id="cutsAddBtn" type="button" class="btn btn-primary btn-sm">+ Add Video</button>
+            <button id="exportCutsBtn" type="button" class="btn btn-secondary btn-sm">Export Cuts JSON</button>
+            <button id="importCutsBtn" type="button" class="btn btn-secondary btn-sm">Import Cuts JSON</button>
+            <input id="importJsonFileInput" type="file" accept=".json,application/json" class="is-hidden" />
+          </div>
+        </div>
+
+        <div class="filter-row" role="group" aria-label="Filter cuts by length" data-glide-reveal style="--glide-delay: 90ms;">
+          <button type="button" class="filter-pill is-active" data-filter="All">All</button>
+          <button type="button" class="filter-pill" data-filter="Short">Short</button>
+          <button type="button" class="filter-pill" data-filter="Long">Long</button>
+        </div>
+
+        <!-- Clean prompt bar when zero cuts match (no blank cards or broken video boxes) -->
+        <div id="emptyCutsBar" class="empty-start-card" data-glide-reveal style="--glide-delay: 140ms;">
+          <p id="emptyCutsText" class="empty-start-copy">
+            <strong>No videos added yet.</strong> Add your first upload to start <strong>Video 1</strong>, then continue with <strong>Video 2</strong>, <strong>Video 3</strong>, and more anytime.
+          </p>
+          <button id="emptyAddFirstBtn" type="button" class="btn btn-primary btn-sm">+ Add Video 1</button>
+        </div>
+
+        <!-- Populated Cuts Grid -->
+        <div id="cutsGrid" class="cuts-grid is-hidden" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 5. Project Enquiry & Live-Site Continuity -->
+    <section id="enquiry" class="enquiry-band">
+      <div class="container">
+        <div class="enquiry-grid">
+          <div class="enquiry-panel" data-glide-reveal>
+            <div class="section-kicker">Project Enquiry</div>
+            <h2 class="section-title">Work with Rabin</h2>
+            <p class="section-subtitle" style="margin-top: 0;">
+              Share what you are editing—whether a tight short cut or a fuller long-form piece—and send a direct email brief.
+            </p>
+
+            <div class="email-strip">
+              <span id="contactEmailValue" class="email-label">rabin.edits.studio@gmail.com</span>
+              <button id="copyEmailBtn" type="button" class="btn btn-secondary btn-sm">Copy Email</button>
+            </div>
+
+            <form id="enquiryForm" class="enquiry-form" novalidate>
+              <div class="two-col">
+                <div class="field-group">
+                  <label class="field-label" for="senderName">Your Name</label>
+                  <input id="senderName" type="text" class="input-field" placeholder="Rohan Sharma" required />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="senderType">Cut Type</label>
+                  <select id="senderType" class="select-field">
+                    <option value="Short">Short</option>
+                    <option value="Long">Long</option>
+                    <option value="Short + Long">Short + Long</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="senderBrief">Project Details</label>
+                <textarea id="senderBrief" class="textarea-field" placeholder="Tell me about the footage, pacing you want, sound notes, or timeline..." required></textarea>
+              </div>
+
+              <div>
+                <button type="submit" class="btn btn-primary btn-sm">Send Enquiry Email</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="enquiry-panel" data-glide-reveal style="--glide-delay: 160ms;">
+            <div class="section-kicker">Ongoing Site Updates</div>
+            <h3 class="section-title" style="font-size: clamp(24px, 3.2vw, 34px);">How adding videos stays simple</h3>
+            <ol class="growth-list">
+              <li>
+                <strong>No blank placeholders:</strong> Nothing empty sits on the page waiting for future clips. Cuts appear only as you add them.
+              </li>
+              <li>
+                <strong>Automatic Video 1, Video 2 naming:</strong> Every new cut automatically suggests the next number (<strong>Video 1</strong>, <strong>Video 2</strong>, <strong>Video 3</strong>...) and lets you choose <strong>Short</strong> or <strong>Long</strong> plus your craft focus.
+              </li>
+              <li>
+                <strong>Keep growing on a live site:</strong> Link-based cuts save in browser storage and can be exported or imported anytime via <strong>Export Cuts JSON</strong> and <strong>Import Cuts JSON</strong>.
+              </li>
+            </ol>
+
+            <div class="social-row">
+              <a href="mailto:rabin.edits.studio@gmail.com" class="btn btn-secondary btn-sm">Direct Mail</a>
+              <a href="#cuts" class="btn btn-secondary btn-sm">Jump to Cuts</a>
+              <a href="#top" class="btn btn-secondary btn-sm">Back to Top</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Compact Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>Rabin</strong> · Video Editor</span>
+      <span>Smooth Transitions · Clean Pacing · Sound Design</span>
+    </div>
+  </footer>
+
+  <!-- Modal 1: Add Video Cut -->
+  <div id="addCutBackdrop" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="addCutModalTitle">
+    <form id="addCutForm" class="modal-card modal-card--narrow modal-glide" novalidate>
+      <div class="modal-header">
+        <div>
+          <div class="section-kicker" style="margin-bottom: 2px;">New Archive Entry</div>
+          <h3 id="addCutModalTitle" class="modal-title">Add Video</h3>
+        </div>
+        <button id="closeAddCutBtn" type="button" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="cutTitleInput">Video Label / Title</label>
+          <input id="cutTitleInput" type="text" class="input-field" required />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cutLengthSelect">Length Tag</label>
+          <select id="cutLengthSelect" class="select-field">
+            <option value="Short">Short</option>
+            <option value="Long">Long</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="cutCraftSelect">Craft Focus</label>
+        <select id="cutCraftSelect" class="select-field">
+          <option value="Smooth Transitions">Smooth Transitions</option>
+          <option value="Pacing">Pacing</option>
+          <option value="Sound Design">Sound Design</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="cutFileInput">Local Video File (MP4, WebM, MOV)</label>
+        <input id="cutFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="input-field" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="cutUrlInput">Or Video URL (Saved Across Reloads)</label>
+        <input id="cutUrlInput" type="url" class="input-field" placeholder="https://example.com/video-1.mp4" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="cutNoteInput">Optional Note</label>
+        <textarea id="cutNoteInput" class="textarea-field" placeholder="Optional note on transitions, pacing, or sound..."></textarea>
+      </div>
+
+      <div>
+        <button type="submit" class="btn btn-primary btn-sm">Save Cut</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal 2: Cinema Lightbox Player -->
+  <div id="lightboxBackdrop" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div class="modal-card modal-card--wide modal-glide">
+      <div class="modal-header">
+        <div>
+          <div class="cut-tags-row">
+            <span id="lightboxSeqPill" class="cut-seq-pill">Video 1</span>
+            <span id="lightboxLengthPill" class="cut-meta-pill">Short</span>
+            <span id="lightboxCraftPill" class="cut-meta-pill">Smooth Transitions</span>
+          </div>
+          <h3 id="lightboxTitle" class="modal-title">Video 1</h3>
+        </div>
+        <button id="closeLightboxBtn" type="button" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+
+      <div class="lightbox-stage">
+        <video id="lightboxVideo" controls playsinline preload="metadata"></video>
+        <div id="lightboxErrorBox" class="cut-error-banner is-hidden">
+          Unable to load this video source. Please check the file or URL and try again.
+        </div>
+      </div>
+
+      <p id="lightboxNote" class="cut-note"></p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="toast-banner is-hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'rabin_editorial_cuts_v1';
+      var CONTACT_EMAIL = 'rabin.edits.studio@gmail.com';
+
+      var state = {
+        cuts: [],
+        filter: 'All',
+        activeModal: null,
+        lastFocused: null,
+        toastTimer: null,
+        showreel: {
+          title: 'Featured Showreel',
+          url: '',
+          isLocal: false
+        }
+      };
+
+      var blobRegistry = {};
+      var showreelBlobUrl = null;
+
+      var prefersReducedMotion =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var revealObserver = null;
+
+      /* =====================================================================
+         TOAST, NUMBERING & SAFE URL UTILITIES
+         ===================================================================== */
+      function notify(message) {
+        var banner = document.getElementById('toastBanner');
+        if (!banner) return;
+        banner.textContent = message;
+        banner.classList.remove('is-hidden');
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(function () {
+          banner.classList.add('is-hidden');
+        }, 2700);
+      }
+
+      function nextSequentialLabel() {
+        return 'Video ' + (state.cuts.length + 1);
+      }
+
+      function normalizeCraft(value) {
+        if (value === 'Pacing' || value === 'Sound Design' || value === 'Smooth Transitions') {
+          return value;
+        }
+        return 'Smooth Transitions';
+      }
+
+      function normalizeLength(value) {
+        return value === 'Long' ? 'Long' : 'Short';
+      }
+
+      function isSafeHttpUrl(value) {
+        if (!value) return false;
+        try {
+          var parsed = new URL(value, window.location.href);
+          return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function isPlayableSrc(value) {
+        if (!value) return false;
+        if (value.indexOf('blob:') === 0) return true;
+        return isSafeHttpUrl(value);
+      }
+
+      function releaseBlob(id) {
+        if (blobRegistry[id]) {
+          try {
+            URL.revokeObjectURL(blobRegistry[id]);
+          } catch (err) {
+            // Ignore cleanup issues
+          }
+          delete blobRegistry[id];
+        }
+      }
+
+      /* =====================================================================
+         PERSISTENCE (LOCAL STORAGE)
+         ===================================================================== */
+      function persistCuts() {
+        try {
+          var portable = state.cuts
+            .filter(function (cut) {
+              return Boolean(cut.remoteUrl && isSafeHttpUrl(cut.remoteUrl));
+            })
+            .map(function (cut, index) {
+              return {
+                id: cut.id || 'cut-' + (index + 1),
+                title: cut.title || 'Video ' + (index + 1),
+                length: normalizeLength(cut.length),
+                craft: normalizeCraft(cut.craft),
+                note: cut.note || '',
+                remoteUrl: cut.remoteUrl
+              };
+            });
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(portable));
+        } catch (err) {
+          // Ignore storage quota errors
+        }
+      }
+
+      function restoreCuts() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var list = JSON.parse(raw);
+          if (!Array.isArray(list)) return;
+
+          state.cuts = list
+            .filter(function (item) {
+              return item && typeof item.remoteUrl === 'string' && isSafeHttpUrl(item.remoteUrl.trim());
+            })
+            .map(function (item, idx) {
+              var cleanUrl = item.remoteUrl.trim();
+              return {
+                id: item.id || 'cut-' + (idx + 1) + '-' + Date.now(),
+                title: item.title && String(item.title).trim() ? String(item.title).trim() : 'Video ' + (idx + 1),
+                length: normalizeLength(item.length),
+                craft: normalizeCraft(item.craft),
+                note: item.note ? String(item.note) : '',
+                remoteUrl: cleanUrl,
+                playUrl: cleanUrl,
+                isLocal: false
+              };
+            });
+        } catch (err) {
+          state.cuts = [];
+        }
+      }
+
+      /* =====================================================================
+         FEATURED SHOWREEL STAGE
+         ===================================================================== */
+      function renderShowreelStage() {
+        var videoEl = document.getElementById('featuredReelVideo');
+        var fallbackEl = document.getElementById('featuredReelFallback');
+        var captionEl = document.getElementById('featuredReelCaption');
+        var titleEl = document.getElementById('featuredReelTitle');
+        var descEl = document.getElementById('featuredReelDesc');
+        var lightboxBtn = document.getElementById('openShowreelLightboxBtn');
+
+        var hasSrc = Boolean(state.showreel.url && isPlayableSrc(state.showreel.url));
+
+        if (!hasSrc) {
+          if (videoEl) {
+            videoEl.pause();
+            videoEl.removeAttribute('src');
+            videoEl.classList.add('is-hidden');
+          }
+          if (fallbackEl) fallbackEl.classList.remove('is-hidden');
+          if (captionEl) captionEl.textContent = 'No showreel loaded yet';
+          if (lightboxBtn) lightboxBtn.classList.add('is-hidden');
+          return;
+        }
+
+        if (fallbackEl) fallbackEl.classList.add('is-hidden');
+        if (videoEl) {
+          videoEl.classList.remove('is-hidden');
+          if (videoEl.getAttribute('src') !== state.showreel.url) {
+            videoEl.src = state.showreel.url;
+          }
+        }
+        if (captionEl) {
+          captionEl.textContent = state.showreel.title + (state.showreel.isLocal ? ' (Local file)' : '');
+        }
+        if (titleEl) titleEl.textContent = state.showreel.title;
+        if (descEl) descEl.textContent = 'Ready to play in the showreel frame or open in lightbox.';
+        if (lightboxBtn) lightboxBtn.classList.remove('is-hidden');
+      }
+
+      function handleShowreelFileChange(e) {
+        var input = e.target;
+        var file = input && input.files && input.files[0] ? input.files[0] : null;
+        if (!file) return;
+
+        try {
+          var nextUrl = URL.createObjectURL(file);
+          if (showreelBlobUrl) {
+            try {
+              URL.revokeObjectURL(showreelBlobUrl);
+            } catch (err) {
+              // Ignore revoke errors
+            }
+          }
+          showreelBlobUrl = nextUrl;
+          state.showreel = {
+            title: file.name || 'Featured Showreel',
+            url: nextUrl,
+            isLocal: true
+          };
+          renderShowreelStage();
+          notify('Loaded showreel: ' + state.showreel.title);
+        } catch (err) {
+          notify('Could not open selected showreel file');
+        }
+        input.value = '';
+      }
+
+      /* =====================================================================
+         SCROLL PROGRESS, PARALLAX & UNHURRIED GLIDE OBSERVER
+         ===================================================================== */
+      var scrollTicking = false;
+
+      function applyScrollMetrics() {
+        scrollTicking = false;
+        var doc = document.documentElement;
+        var scrollTop = window.scrollY || doc.scrollTop || 0;
+        var maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+        var ratio = Math.min(1, Math.max(0, scrollTop / maxScroll));
+
+        var bar = document.getElementById('scrollBar');
+        if (bar) {
+          bar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+        }
+
+        if (!prefersReducedMotion) {
+          var heroEl = document.getElementById('heroParallax');
+          if (heroEl) {
+            var heroShift = Math.min(24, scrollTop * 0.065);
+            heroEl.style.transform = 'translateY(' + heroShift.toFixed(1) + 'px)';
+          }
+
+          var backdropEl = document.getElementById('paperBackdrop');
+          if (backdropEl) {
+            var bgShift = Math.min(36, scrollTop * 0.045);
+            backdropEl.style.transform = 'translate3d(0, ' + (-bgShift).toFixed(1) + 'px, 0)';
+          }
+        }
+      }
+
+      function onScroll() {
+        if (scrollTicking) return;
+        scrollTicking = true;
+        window.requestAnimationFrame(applyScrollMetrics);
+      }
+
+      function refreshGlideReveals() {
+        var targets = document.querySelectorAll('[data-glide-reveal]');
+        if (!targets.length) return;
+
+        if (prefersReducedMotion || typeof IntersectionObserver !== 'function') {
+          targets.forEach(function (el) {
+            el.classList.add('is-shown');
+          });
+          return;
+        }
+
+        if (!revealObserver) {
+          revealObserver = new IntersectionObserver(
+            function (entries, obs) {
+              entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('is-shown');
+                obs.unobserve(entry.target);
+              });
+            },
+            {
+              root: null,
+              rootMargin: '0px 0px -6% 0px',
+              threshold: 0.08
+            }
+          );
+        }
+
+        targets.forEach(function (el) {
+          if (!el.classList.contains('is-shown')) {
+            revealObserver.observe(el);
+          }
+        });
+      }
+
+      /* =====================================================================
+         RENDERING DYNAMIC CUTS ARCHIVE ("VIDEO 1", "VIDEO 2", ...)
+         ===================================================================== */
+      function syncFilterPills() {
+        var pills = document.querySelectorAll('.filter-pill');
+        pills.forEach(function (pill) {
+          var active = pill.getAttribute('data-filter') === state.filter;
+          pill.classList.toggle('is-active', active);
+        });
+      }
+
+      function renderCutsSection() {
+        syncFilterPills();
+
+        var countBadge = document.getElementById('cutsCountBadge');
+        var emptyBar = document.getElementById('emptyCutsBar');
+        var emptyText = document.getElementById('emptyCutsText');
+        var emptyAddBtn = document.getElementById('emptyAddFirstBtn');
+        var grid = document.getElementById('cutsGrid');
+
+        var numbered = state.cuts.map(function (cut, index) {
+          return {
+            cut: cut,
+            seqLabel: 'Video ' + (index + 1)
+          };
+        });
+
+        var visible = state.filter === 'All'
+          ? numbered
+          : numbered.filter(function (entry) {
+              return entry.cut.length === state.filter;
+            });
+
+        if (countBadge) {
+          countBadge.textContent = state.filter === 'All'
+            ? '(' + state.cuts.length + ')'
+            : '(' + visible.length + ' of ' + state.cuts.length + ')';
+        }
+
+        if (!visible.length) {
+          if (emptyBar) emptyBar.classList.remove('is-hidden');
+          if (emptyText) {
+            if (!state.cuts.length) {
+              emptyText.innerHTML =
+                '<strong>No videos added yet.</strong> Add your first upload to start <strong>Video 1</strong>, then continue with <strong>Video 2</strong>, <strong>Video 3</strong>, and more anytime.';
+            } else {
+              emptyText.innerHTML =
+                '<strong>No ' + state.filter + ' cuts added yet.</strong> Switch to <strong>All</strong> or add a <strong>' + state.filter + '</strong> video.';
+            }
+          }
+          if (emptyAddBtn) {
+            emptyAddBtn.textContent = '+ Add ' + nextSequentialLabel();
+          }
+          if (grid) {
+            grid.innerHTML = '';
+            grid.classList.add('is-hidden');
+          }
+          return;
+        }
+
+        if (emptyBar) emptyBar.classList.add('is-hidden');
+        if (!grid) return;
+
+        grid.classList.remove('is-hidden');
+        grid.innerHTML = '';
+
+        visible.forEach(function (entry, idx) {
+          var cut = entry.cut;
+          var seqLabel = entry.seqLabel;
+
+          var card = document.createElement('article');
+          card.className = 'cut-card';
+          if (!prefersReducedMotion) {
+            card.style.setProperty('--card-delay', Math.min(idx * 110, 440) + 'ms');
+            card.classList.add('cut-card-enter');
+          }
+
+          var box = document.createElement('div');
+          box.className = 'cut-video-box';
+
+          var errorOverlay = document.createElement('div');
+          errorOverlay.className = 'cut-error-banner is-hidden';
+          errorOverlay.textContent = 'Video preview unavailable in this browser.';
+
+          var videoEl = document.createElement('video');
+          videoEl.controls = true;
+          videoEl.playsinline = true;
+          videoEl.preload = 'metadata';
+
+          if (isPlayableSrc(cut.playUrl)) {
+            videoEl.src = cut.playUrl;
+          } else {
+            errorOverlay.classList.remove('is-hidden');
+          }
+
+          videoEl.addEventListener('error', function () {
+            errorOverlay.classList.remove('is-hidden');
+          });
+
+          box.appendChild(videoEl);
+          box.appendChild(errorOverlay);
+
+          var body = document.createElement('div');
+          body.className = 'cut-body';
+
+          var tagsRow = document.createElement('div');
+          tagsRow.className = 'cut-tags-row';
+
+          var seqPill = document.createElement('span');
+          seqPill.className = 'cut-seq-pill';
+          seqPill.textContent = seqLabel;
+
+          var lengthPill = document.createElement('span');
+          lengthPill.className = 'cut-meta-pill';
+          lengthPill.textContent = cut.length;
+
+          var craftPill = document.createElement('span');
+          craftPill.className = 'cut-meta-pill';
+          craftPill.textContent = cut.craft;
+
+          tagsRow.appendChild(seqPill);
+          tagsRow.appendChild(lengthPill);
+          tagsRow.appendChild(craftPill);
+
+          var titleEl = document.createElement('h3');
+          titleEl.className = 'cut-title';
+          titleEl.textContent = cut.title;
+
+          var noteEl = document.createElement('p');
+          noteEl.className = 'cut-note';
+          noteEl.textContent = cut.note || (cut.craft + ' edit.');
+
+          var footer = document.createElement('div');
+          footer.className = 'cut-footer';
+
+          var playBtn = document.createElement('button');
+          playBtn.type = 'button';
+          playBtn.className = 'btn btn-secondary btn-sm';
+          playBtn.textContent = 'Lightbox';
+          playBtn.addEventListener('click', function () {
+            openLightbox({
+              seqLabel: seqLabel,
+              title: cut.title,
+              length: cut.length,
+              craft: cut.craft,
+              note: cut.note || (cut.craft + ' edit.'),
+              src: cut.playUrl
+            }, playBtn);
+          });
+
+          var deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.className = 'btn btn-secondary btn-sm';
+          deleteBtn.textContent = 'Delete';
+          deleteBtn.addEventListener('click', function () {
+            releaseBlob(cut.id);
+            state.cuts = state.cuts.filter(function (item) {
+              return item.id !== cut.id;
+            });
+            persistCuts();
+            renderCutsSection();
+            notify('Deleted ' + seqLabel);
+          });
+
+          footer.appendChild(playBtn);
+          footer.appendChild(deleteBtn);
+
+          body.appendChild(tagsRow);
+          body.appendChild(titleEl);
+          body.appendChild(noteEl);
+          body.appendChild(footer);
+
+          card.appendChild(box);
+          card.appendChild(body);
+          grid.appendChild(card);
+        });
+      }
+
+      /* =====================================================================
+         MODALS: ADD VIDEO & CINEMA LIGHTBOX
+         ===================================================================== */
+      function openAddCutModal(trigger) {
+        state.lastFocused = trigger || document.activeElement;
+        state.activeModal = 'addCut';
+
+        var titleInput = document.getElementById('cutTitleInput');
+        if (titleInput) {
+          titleInput.value = nextSequentialLabel();
+        }
+
+        var lengthSelect = document.getElementById('cutLengthSelect');
+        if (lengthSelect && (state.filter === 'Short' || state.filter === 'Long')) {
+          lengthSelect.value = state.filter;
+        }
+
+        var backdrop = document.getElementById('addCutBackdrop');
+        if (backdrop) backdrop.classList.remove('is-hidden');
+
+        if (titleInput) {
+          titleInput.focus();
+          titleInput.select();
+        }
+      }
+
+      function closeAddCutModal() {
+        var backdrop = document.getElementById('addCutBackdrop');
+        if (backdrop) backdrop.classList.add('is-hidden');
+
+        var form = document.getElementById('addCutForm');
+        if (form) form.reset();
+
+        state.activeModal = null;
+        if (state.lastFocused && typeof state.lastFocused.focus === 'function') {
+          state.lastFocused.focus();
+          state.lastFocused = null;
+        }
+      }
+
+      function openLightbox(data, trigger) {
+        if (!data) return;
+        state.lastFocused = trigger || document.activeElement;
+        state.activeModal = 'lightbox';
+
+        var seqPill = document.getElementById('lightboxSeqPill');
+        var lengthPill = document.getElementById('lightboxLengthPill');
+        var craftPill = document.getElementById('lightboxCraftPill');
+        var titleEl = document.getElementById('lightboxTitle');
+        var noteEl = document.getElementById('lightboxNote');
+        var videoEl = document.getElementById('lightboxVideo');
+        var errBox = document.getElementById('lightboxErrorBox');
+
+        if (seqPill) seqPill.textContent = data.seqLabel || 'Showreel';
+        if (lengthPill) lengthPill.textContent = data.length || 'Featured';
+        if (craftPill) craftPill.textContent = data.craft || 'Smooth Transitions';
+        if (titleEl) titleEl.textContent = data.title || 'Video';
+        if (noteEl) noteEl.textContent = data.note || '';
+        if (errBox) errBox.classList.add('is-hidden');
+
+        if (videoEl) {
+          if (isPlayableSrc(data.src)) {
+            videoEl.src = data.src;
+            videoEl.play().catch(function () {});
+          } else {
+            videoEl.removeAttribute('src');
+            if (errBox) errBox.classList.remove('is-hidden');
+          }
+        }
+
+        var backdrop = document.getElementById('lightboxBackdrop');
+        if (backdrop) backdrop.classList.remove('is-hidden');
+
+        var closeBtn = document.getElementById('closeLightboxBtn');
+        if (closeBtn) closeBtn.focus();
+      }
+
+      function closeLightbox() {
+        var videoEl = document.getElementById('lightboxVideo');
+        if (videoEl) {
+          videoEl.pause();
+          videoEl.removeAttribute('src');
+        }
+        var errBox = document.getElementById('lightboxErrorBox');
+        if (errBox) errBox.classList.add('is-hidden');
+
+        var backdrop = document.getElementById('lightboxBackdrop');
+        if (backdrop) backdrop.classList.add('is-hidden');
+
+        state.activeModal = null;
+        if (state.lastFocused && typeof state.lastFocused.focus === 'function') {
+          state.lastFocused.focus();
+          state.lastFocused = null;
+        }
+      }
+
+      /* =====================================================================
+         EXPORT & IMPORT CUTS JSON
+         ===================================================================== */
+      function exportCutsToJson() {
+        var payload = {
+          editor: 'Rabin',
+          exportedAt: new Date().toISOString(),
+          count: state.cuts.length,
+          cuts: state.cuts.map(function (c, i) {
+            return {
+              sequence: 'Video ' + (i + 1),
+              title: c.title,
+              length: c.length,
+              craft: c.craft,
+              note: c.note || '',
+              remoteUrl: c.remoteUrl || ''
+            };
+          })
+        };
+
+        try {
+          var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = url;
+          link.download = 'rabin-cuts.json';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1200);
+          notify('Exported rabin-cuts.json');
+        } catch (err) {
+          notify('Unable to export JSON file');
+        }
+      }
+
+      function handleImportJsonFile(e) {
+        var input = e.target;
+        var file = input && input.files && input.files[0] ? input.files[0] : null;
+        if (!file) return;
+
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var parsed = JSON.parse(String(reader.result || ''));
+            var rawList = Array.isArray(parsed)
+              ? parsed
+              : (parsed && Array.isArray(parsed.cuts) ? parsed.cuts : null);
+
+            if (!rawList) {
+              notify('JSON file must contain a cuts array');
+              return;
+            }
+
+            var imported = rawList
+              .filter(function (entry) {
+                return entry && typeof entry.remoteUrl === 'string' && isSafeHttpUrl(entry.remoteUrl.trim());
+              })
+              .map(function (entry, i) {
+                var url = entry.remoteUrl.trim();
+                return {
+                  id: 'imp-' + Date.now() + '-' + i,
+                  title: entry.title && String(entry.title).trim()
+                    ? String(entry.title).trim()
+                    : 'Video ' + (state.cuts.length + i + 1),
+                  length: normalizeLength(entry.length),
+                  craft: normalizeCraft(entry.craft),
+                  note: entry.note ? String(entry.note) : '',
+                  remoteUrl: url,
+                  playUrl: url,
+                  isLocal: false
+                };
+              });
+
+            if (!imported.length) {
+              notify('No valid http/https video URLs found in JSON');
+              return;
+            }
+
+            state.cuts = state.cuts.concat(imported);
+            persistCuts();
+            renderCutsSection();
+            refreshGlideReveals();
+            notify('Imported ' + imported.length + ' cut(s)');
+          } catch (err) {
+            notify('Invalid JSON file');
+          }
+        };
+        reader.onerror = function () {
+          notify('Could not read JSON file');
+        };
+        reader.readAsText(file);
+        input.value = '';
+      }
+
+      /* =====================================================================
+         COPY EMAIL & ENQUIRY MAILTO
+         ===================================================================== */
+      function copyEmailToClipboard() {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(CONTACT_EMAIL).then(
+            function () {
+              notify('Copied ' + CONTACT_EMAIL);
+            },
+            function () {
+              fallbackCopy();
+            }
+          );
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      function fallbackCopy() {
+        var area = document.createElement('textarea');
+        area.value = CONTACT_EMAIL;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        try {
+          document.execCommand('copy');
+          notify('Copied ' + CONTACT_EMAIL);
+        } catch (err) {
+          notify(CONTACT_EMAIL);
+        }
+        document.body.removeChild(area);
+      }
+
+      function onEnquirySubmit(e) {
+        e.preventDefault();
+        var nameEl = document.getElementById('senderName');
+        var typeEl = document.getElementById('senderType');
+        var briefEl = document.getElementById('senderBrief');
+
+        var nameVal = nameEl ? nameEl.value.trim() : '';
+        var typeVal = typeEl ? typeEl.value : 'Short';
+        var briefVal = briefEl ? briefEl.value.trim() : '';
+
+        if (!nameVal || !briefVal) {
+          notify('Please enter your name and project details');
+          return;
+        }
+
+        var subject = encodeURIComponent('Edit Enquiry (' + typeVal + ') — ' + nameVal);
+        var body = encodeURIComponent(
+          'Name: ' + nameVal + '\nCut Type: ' + typeVal + '\n\nProject Details:\n' + briefVal
+        );
+        window.location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + subject + '&body=' + body;
+        notify('Opening email draft to ' + CONTACT_EMAIL);
+      }
+
+      /* =====================================================================
+         EVENT BINDING & INITIALIZATION
+         ===================================================================== */
+      function bindAllEvents() {
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll, { passive: true });
+
+        ['headerAddBtn', 'heroAddVideoBtn', 'cutsAddBtn', 'emptyAddFirstBtn'].forEach(function (id) {
+          var btn = document.getElementById(id);
+          if (btn) {
+            btn.addEventListener('click', function () {
+              openAddCutModal(btn);
+            });
+          }
+        });
+
+        ['headerExportBtn', 'exportCutsBtn'].forEach(function (id) {
+          var btn = document.getElementById(id);
+          if (btn) {
+            btn.addEventListener('click', exportCutsToJson);
+          }
+        });
+
+        var importBtn = document.getElementById('importCutsBtn');
+        var importInput = document.getElementById('importJsonFileInput');
+        if (importBtn && importInput) {
+          importBtn.addEventListener('click', function () {
+            importInput.click();
+          });
+          importInput.addEventListener('change', handleImportJsonFile);
+        }
+
+        var loadReelBtn = document.getElementById('loadShowreelBtn');
+        var reelFileInput = document.getElementById('featuredReelFileInput');
+        var reelVideo = document.getElementById('featuredReelVideo');
+        var openReelLightboxBtn = document.getElementById('openShowreelLightboxBtn');
+
+        if (loadReelBtn && reelFileInput) {
+          loadReelBtn.addEventListener('click', function () {
+            reelFileInput.click();
+          });
+          reelFileInput.addEventListener('change', handleShowreelFileChange);
+        }
+
+        if (reelVideo) {
+          reelVideo.addEventListener('error', function () {
+            state.showreel.url = '';
+            renderShowreelStage();
+            notify('Showreel playback failed; choose another file');
+          });
+        }
+
+        if (openReelLightboxBtn) {
+          openReelLightboxBtn.addEventListener('click', function () {
+            if (!state.showreel.url) return;
+            openLightbox({
+              seqLabel: 'Showreel',
+              title: state.showreel.title,
+              length: 'Featured',
+              craft: 'Smooth Transitions',
+              note: 'Featured showreel preview.',
+              src: state.showreel.url
+            }, openReelLightboxBtn);
+          });
+        }
+
+        var pills = document.querySelectorAll('.filter-pill');
+        pills.forEach(function (pill) {
+          pill.addEventListener('click', function () {
+            state.filter = pill.getAttribute('data-filter') || 'All';
+            renderCutsSection();
+            refreshGlideReveals();
+          });
+        });
+
+        var closeAddBtn = document.getElementById('closeAddCutBtn');
+        var addBackdrop = document.getElementById('addCutBackdrop');
+        if (closeAddBtn) closeAddBtn.addEventListener('click', closeAddCutModal);
+        if (addBackdrop) {
+          addBackdrop.addEventListener('click', function (e) {
+            if (e.target === addBackdrop) closeAddCutModal();
+          });
+        }
+
+        var addForm = document.getElementById('addCutForm');
+        if (addForm) {
+          addForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            var titleInput = document.getElementById('cutTitleInput');
+            var lengthSelect = document.getElementById('cutLengthSelect');
+            var craftSelect = document.getElementById('cutCraftSelect');
+            var fileInput = document.getElementById('cutFileInput');
+            var urlInput = document.getElementById('cutUrlInput');
+            var noteInput = document.getElementById('cutNoteInput');
+
+            var file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+            var rawUrl = urlInput ? urlInput.value.trim() : '';
+
+            var playUrl = '';
+            var remoteUrl = '';
+            var isLocal = false;
+
+            if (file) {
+              try {
+                playUrl = URL.createObjectURL(file);
+                isLocal = true;
+              } catch (err) {
+                playUrl = '';
+              }
+            }
+
+            if (rawUrl) {
+              if (!isSafeHttpUrl(rawUrl)) {
+                notify('Enter a valid http or https video URL');
+                if (urlInput) urlInput.focus();
+                return;
+              }
+              remoteUrl = rawUrl;
+              if (!playUrl) {
+                playUrl = rawUrl;
+                isLocal = false;
+              }
+            }
+
+            if (!playUrl) {
+              notify('Select a video file or enter a video URL');
+              return;
+            }
+
+            var defaultLabel = nextSequentialLabel();
+            var titleVal = titleInput && titleInput.value.trim() ? titleInput.value.trim() : defaultLabel;
+            var lengthVal = normalizeLength(lengthSelect ? lengthSelect.value : 'Short');
+            var craftVal = normalizeCraft(craftSelect ? craftSelect.value : 'Smooth Transitions');
+            var noteVal = noteInput ? noteInput.value.trim() : '';
+
+            var cutId = 'cut-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+            if (isLocal) {
+              blobRegistry[cutId] = playUrl;
+            }
+
+            state.cuts.push({
+              id: cutId,
+              title: titleVal,
+              length: lengthVal,
+              craft: craftVal,
+              note: noteVal,
+              remoteUrl: remoteUrl,
+              playUrl: playUrl,
+              isLocal: isLocal
+            });
+
+            persistCuts();
+            closeAddCutModal();
+            renderCutsSection();
+            refreshGlideReveals();
+            notify('Added ' + titleVal);
+          });
+        }
+
+        var closeLightboxBtn = document.getElementById('closeLightboxBtn');
+        var lightboxBackdrop = document.getElementById('lightboxBackdrop');
+        var lightboxVideo = document.getElementById('lightboxVideo');
+        var lightboxErrBox = document.getElementById('lightboxErrorBox');
+
+        if (closeLightboxBtn) closeLightboxBtn.addEventListener('click', closeLightbox);
+        if (lightboxBackdrop) {
+          lightboxBackdrop.addEventListener('click', function (e) {
+            if (e.target === lightboxBackdrop) closeLightbox();
+          });
+        }
+        if (lightboxVideo) {
+          lightboxVideo.addEventListener('error', function () {
+            if (lightboxErrBox) lightboxErrBox.classList.remove('is-hidden');
+          });
+        }
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            if (state.activeModal === 'addCut') closeAddCutModal();
+            else if (state.activeModal === 'lightbox') closeLightbox();
+          }
+        });
+
+        var copyBtn = document.getElementById('copyEmailBtn');
+        if (copyBtn) copyBtn.addEventListener('click', copyEmailToClipboard);
+
+        var enquiryForm = document.getElementById('enquiryForm');
+        if (enquiryForm) enquiryForm.addEventListener('submit', onEnquirySubmit);
+      }
+
+      function startApp() {
+        restoreCuts();
+        applyScrollMetrics();
+        renderShowreelStage();
+        bindAllEvents();
+        renderCutsSection();
+        refreshGlideReveals();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startApp);
+      } else {
+        startApp();
+      }
+    })();
+  </script>
+</body>
+</html>
